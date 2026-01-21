@@ -1,154 +1,170 @@
-<!-- components/MapWidget.vue -->
-
 <template>
     <div class="map-widget" :class="{ 'map-widget--fullscreen': isFullScreen }" ref="mapWidget">
         <div class="map-widget__current-year">{{ formattedCurrentYear }}</div>
 
-        <div class="map-widget__container" ref="mapContainer" @wheel="handleWheel" @mousedown="startPan"
-            @mousemove="panMap" @mouseup="endPan" @mouseleave="endPan" @touchstart="startPanTouch"
-            @touchmove="panMapTouch" @touchend="endPan">
-            <div class="map-widget__content" :style="mapStyle">
-                <!-- Изображение карты -->
-                <img ref="mapImage" :src="mapSrc" alt="Карта мира" class="map-widget__image" />
-
-                <!-- Компонент границ -->
-                <MapBoundaries :currentYear="currentYear" :zoomScale="zoomScale" :mapPosition="mapPosition"
-                    :currentPeriodId="currentPeriodId" @selectBoundary="selectBoundary" />
-
-                <!-- Точки на карте -->
-                <MapPoint v-for="point in sortedPoints" :key="point.id" :point="point" :currentYear="currentYear"
-                    :zoomScale="zoomScale" @selectPoint="selectPoint" />
-            </div>
+        <div class="map-widget__container">
+            <ClientOnly>
+                <MapGlobe
+                    :texture-src="mapSrc"
+                    :points-enabled="globeDotsEnabled"
+                    :points-count="globeDotsCount"
+                    :point-size="globeDotSize"
+                    :points-threshold="globeDotsThreshold"
+                    :data-nodes="globeNodes"
+                    :data-links="globeLinks"
+                    :current-year="currentYear"
+                    :selected-node-id="selectedNode?.id"
+                    :paint-mode-enabled="paintModeEnabled"
+                    :selected-point-uv="selectedPointUv"
+                    :selected-point-color="selectedPointColor"
+                    :selected-point-radius="selectedPointRadius"
+                    :selected-ray-length="selectedRayLength"
+                    :painted-rays="pointRays"
+                    @select-node="handleGlobeSelect"
+                    @select-point-uv="handlePointSelectUv"
+                />
+                <MapGlobeControls
+                    v-model:points-enabled="globeDotsEnabled"
+                    v-model:points-count="globeDotsCount"
+                    v-model:point-size="globeDotSize"
+                    v-model:points-threshold="globeDotsThreshold"
+                    :selected-node="selectedNode"
+                    :selected-node-color="selectedNode?.color"
+                    @update:selected-node-color="updateSelectedNodeColor"
+                    @save-nodes="saveNodesJson"
+                    :paint-mode-enabled="paintModeEnabled"
+                    @update:paint-mode-enabled="paintModeEnabled = $event"
+                    :selected-point-uv="selectedPointUv"
+                    :selected-point-color="selectedPointColor"
+                    @update:selected-point-color="updateSelectedPointColor"
+                    :selected-point-radius="selectedPointRadius"
+                    @update:selected-point-radius="updateSelectedPointRadius"
+                    :selected-ray-length="selectedRayLength"
+                    @update:selected-ray-length="updateSelectedRayLength"
+                    @add-point-paint="addPointPaint"
+                    @save-point-paints="savePointPaints"
+                    @clear-point-selection="clearPointSelection"
+                />
+            </ClientOnly>
 
             <!-- Модальное окно -->
-            <ModalWindow v-if="modalVisible" ref="modalRef" @close="closeModal">
+            <ModalWindow v-if="modalVisible" @close="closeModal">
                 <template #header>
-                    <h2 class="modal-title">{{ selectedPoint.name }}</h2>
-                    <p class="modal-founded">
-                        {{ selectedPoint.founded }} <sup>Основание</sup>
+                    <h2 class="modal-title">{{ selectedNode?.name }}</h2>
+                    <p class="modal-founded" v-if="selectedNode?.type">
+                        {{ selectedNode.type }}
                     </p>
                 </template>
                 <template #body>
-                    <!-- Отображение текущего периода, если есть -->
-                    <div v-if="currentPeriod">
-                        <h3 class="modal-period-title">{{ currentPeriod.title }}</h3>
-                        <p class="modal-period-description">
-                            {{ currentPeriod.description }}
-                        </p>
-                        <p class="modal-period-year">
-                            <em>{{ currentPeriod.yearRange }}</em>
-                        </p>
-                    </div>
-                    <p v-else class="modal-description">
-                        {{ selectedPoint.description }}
+                    <p class="modal-description" v-if="selectedNode?.description">
+                        {{ selectedNode.description }}
                     </p>
-
-                    <!-- Таймлайн -->
-                    <MapTimeline v-if="selectedPoint.periods" :periods="selectedPoint.periods"
-                        v-model:currentPeriodIndex="currentPeriodIndex" @periodSelected="onPeriodSelected" />
+                    <p class="modal-period-year" v-if="selectedNode?.year">
+                        <em>{{ selectedNode.year }}</em>
+                    </p>
+                    <p class="modal-period-year" v-if="selectedNode?.lat && selectedNode?.lon">
+                        <em>{{ selectedNode.lat }}, {{ selectedNode.lon }}</em>
+                    </p>
                 </template>
             </ModalWindow>
         </div>
 
-        <MapControls v-model:currentYear="currentYear" :minYear="minYear" :maxYear="maxYear" @zoomIn="zoomIn"
-            @zoomOut="zoomOut" @toggleFullScreen="toggleFullScreen" :isFullScreen="isFullScreen" />
+        <MapControls v-model:currentYear="currentYear" :minYear="minYear" :maxYear="maxYear"
+            @toggleFullScreen="toggleFullScreen" :isFullScreen="isFullScreen" />
     </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
 import MapControls from './MapControls.vue';
-import MapPoint from './MapPoint.vue';
 import ModalWindow from './ModalWindow.vue';
-import MapTimeline from './MapTimeline.vue';
-import MapBoundaries from './MapBoundaries.vue';
+import MapGlobe from './MapGlobe.vue';
+import MapGlobeControls from './MapGlobeControls.vue';
 import { formatYearTooltip } from '@/composables/mapUtils';
-import { minZoom, maxZoom, zoomStep } from '@/composables/constants';
 import gsap from 'gsap';
 import debounce from 'lodash/debounce';
+import mapTextureUrl from '@/assets/map/World_map_blank_without_borders.svg?url';
 
-const props = defineProps({
-    data: {
-        type: Object,
-        required: true,
-    },
-});
-
-const mapSrc = ref('/assets/map/World_map_blank_without_borders.svg');
-const mapPoints = ref([]);
-const sortedPoints = ref([]);
+const mapSrc = ref(mapTextureUrl);
+const globeDotsEnabled = ref(true);
+const globeDotsCount = ref(180000);
+const globeDotSize = ref(2);
+const globeDotsThreshold = ref(0.001);
+const globeNodes = ref([]);
+const globeLinks = ref([]);
 const currentYear = ref(0);
-const zoomScale = ref(1);
-const mapPosition = ref({ x: 0, y: 0 });
-const isPanning = ref(false);
-const startPanPosition = ref({ x: 0, y: 0 });
-const mapContainer = ref(null);
-const selectedPoint = ref(null);
+const selectedNode = ref(null);
 const modalVisible = ref(false);
-const modalRef = ref(null);
-const pendingPoint = ref(null);
-const currentPeriodIndex = ref(0);
 const isFullScreen = ref(false);
+const nodesMeta = ref({ version: 2, title: 'Literature nodes' });
+const selectedPointUv = ref(null);
+const selectedPointColor = ref('#ffcc00');
+const selectedPointRadius = ref(0.004);
+const selectedRayLength = ref(0.2);
+const pointRays = ref([]);
+const selectedPaintIndex = ref(null);
+const paintModeEnabled = ref(false);
 
 const minYear = ref(0);
 const maxYear = ref(0);
 
-function parseYearRange(yearRange) {
-    const sanitized = yearRange.replace(/[^\d–BCECE]/g, '');
-    const rangeMatch = sanitized.match(/(\d+)(BCE|CE)?–(\d+)(BCE|CE)?/);
-    const singleMatch = sanitized.match(/^(\d+)(BCE|CE)?$/);
+function updateYearBounds() {
+    const years = [];
+    const collectYear = (value) => {
+        if (typeof value === 'number' && !Number.isNaN(value)) {
+            years.push(value);
+        }
+    };
 
-    if (rangeMatch) {
-        let [_, startYear, startEra, endYear, endEra] = rangeMatch;
-        startYear = parseInt(startYear, 10);
-        endYear = parseInt(endYear, 10);
-        startEra = startEra || 'BCE';
-        endEra = endEra || 'BCE';
-
-        startYear = startEra === 'BCE' ? -startYear : startYear;
-        endYear = endEra === 'BCE' ? -endYear : endYear;
-
-        return {
-            startYear: Math.min(startYear, endYear),
-            endYear: Math.max(startYear, endYear),
-        };
-    } else if (singleMatch) {
-        let [_, year, era] = singleMatch;
-        year = parseInt(year, 10);
-        era = era || 'BCE';
-        year = era === 'BCE' ? -year : year;
-        return {
-            startYear: year,
-            endYear: year,
-        };
-    }
-
-    return null;
-}
-
-onMounted(() => {
-    mapPoints.value = props.data.mapPoints || [];
-    mapPoints.value.forEach((point) => {
-        point.periods = point.periods.map((period) => {
-            const years = parseYearRange(period.yearRange);
-            return {
-                ...period,
-                ...years,
-            };
-        });
+    globeNodes.value.forEach((node) => {
+        collectYear(node.year);
+        collectYear(node.startYear);
+        collectYear(node.endYear);
+        collectYear(node.birthYear);
+        collectYear(node.deathYear);
     });
 
-    sortedPoints.value = [...mapPoints.value].sort(
-        (a, b) => a.year - b.year
-    );
+    globeLinks.value.forEach((link) => {
+        collectYear(link.startYear);
+        collectYear(link.endYear);
+        collectYear(link.year);
+    });
 
-    if (sortedPoints.value.length > 0) {
-        minYear.value = sortedPoints.value.reduce(
-            (min, point) => Math.min(min, point.year),
-            Infinity
-        );
+    if (years.length) {
+        minYear.value = Math.min(...years);
+        maxYear.value = Math.max(...years);
+        if (!currentYear.value) {
+            currentYear.value = minYear.value;
+        }
+    } else {
+        minYear.value = -4500;
         maxYear.value = new Date().getFullYear();
-        currentYear.value = minYear.value;
+        if (!currentYear.value) {
+            currentYear.value = minYear.value;
+        }
+    }
+}
+
+async function fetchJson(url) {
+    const response = await fetch(url);
+    if (!response.ok) {
+        throw new Error(`Failed to fetch ${url}`);
+    }
+    return response.json();
+}
+
+onMounted(async () => {
+    try {
+        const [nodesData, linksData] = await Promise.all([
+            fetchJson('/data/literature_nodes.json'),
+            fetchJson('/data/literature_links.json'),
+        ]);
+        nodesMeta.value = nodesData.meta || nodesMeta.value;
+        globeNodes.value = nodesData.nodes || [];
+        globeLinks.value = linksData.links || [];
+        updateYearBounds();
+    } catch (error) {
+        console.error(error.message);
     }
 });
 
@@ -161,156 +177,108 @@ watch(
     }, 100)
 );
 
-const mapStyle = computed(() => ({
-    transform: `translate(${mapPosition.value.x}px, ${mapPosition.value.y}px) scale(${zoomScale.value})`,
-    transition: isPanning.value ? 'none' : 'transform 0.3s ease',
-    transformOrigin: 'top left',
-}));
-
 const formattedCurrentYear = computed(() =>
     formatYearTooltip(debouncedCurrentYear.value)
 );
 
-function handleWheel(event) {
-    event.preventDefault();
-    const zoomFactor = event.deltaY < 0 ? zoomStep : -zoomStep;
-    zoom(zoomFactor, event);
-}
-
-function zoomIn() {
-    zoom(zoomStep);
-}
-
-function zoomOut() {
-    zoom(-zoomStep);
-}
-
-function zoom(step, event = null) {
-    const newZoomScale = Math.min(
-        Math.max(zoomScale.value + step, minZoom),
-        maxZoom
-    );
-
-    if (event) {
-        const rect = mapContainer.value.getBoundingClientRect();
-        const offsetX = event.clientX - rect.left;
-        const offsetY = event.clientY - rect.top;
-        const dx =
-            (offsetX - mapPosition.value.x) *
-            (newZoomScale / zoomScale.value - 1);
-        const dy =
-            (offsetY - mapPosition.value.y) *
-            (newZoomScale / zoomScale.value - 1);
-
-        mapPosition.value.x -= dx;
-        mapPosition.value.y -= dy;
-    } else {
-        const rect = mapContainer.value.getBoundingClientRect();
-        const centerX = rect.width / 2;
-        const centerY = rect.height / 2;
-        const dx =
-            (centerX - mapPosition.value.x) *
-            (newZoomScale / zoomScale.value - 1);
-        const dy =
-            (centerY - mapPosition.value.y) *
-            (newZoomScale / zoomScale.value - 1);
-
-        mapPosition.value.x -= dx;
-        mapPosition.value.y -= dy;
-    }
-
-    zoomScale.value = newZoomScale;
-}
-
-function startPan(event) {
-    isPanning.value = true;
-    startPanPosition.value = { x: event.clientX, y: event.clientY };
-}
-
-function panMap(event) {
-    if (!isPanning.value) return;
-    const deltaX = event.clientX - startPanPosition.value.x;
-    const deltaY = event.clientY - startPanPosition.value.y;
-    mapPosition.value.x += deltaX;
-    mapPosition.value.y += deltaY;
-    startPanPosition.value = { x: event.clientX, y: event.clientY };
-}
-
-function startPanTouch(event) {
-    isPanning.value = true;
-    startPanPosition.value = {
-        x: event.touches[0].clientX,
-        y: event.touches[0].clientY,
-    };
-}
-
-function panMapTouch(event) {
-    if (!isPanning.value) return;
-    const deltaX = event.touches[0].clientX - startPanPosition.value.x;
-    const deltaY = event.touches[0].clientY - startPanPosition.value.y;
-    mapPosition.value.x += deltaX;
-    mapPosition.value.y += deltaY;
-    startPanPosition.value = {
-        x: event.touches[0].clientX,
-        y: event.touches[0].clientY,
-    };
-}
-
-function endPan() {
-    isPanning.value = false;
-}
-
-function selectPoint(point) {
-    currentPeriodIndex.value = 0;
-    if (modalVisible.value) {
-        pendingPoint.value = point;
-        modalRef.value.close();
-    } else {
-        selectedPoint.value = point;
+function handleGlobeSelect(node) {
+    selectedNode.value = node;
+    if (!modalVisible.value) {
         modalVisible.value = true;
     }
 }
 
 function closeModal() {
-    if (pendingPoint.value) {
-        selectedPoint.value = pendingPoint.value;
-        pendingPoint.value = null;
-        nextTick(() => {
-            modalRef.value.open();
-        });
-    } else {
-        modalVisible.value = false;
-        selectedPoint.value = null;
+    modalVisible.value = false;
+    selectedNode.value = null;
+}
+
+function handlePointSelectUv(uv) {
+    selectedPointUv.value = uv;
+    selectedPaintIndex.value = null;
+}
+
+function updateSelectedPointColor(color) {
+    selectedPointColor.value = color;
+}
+
+function updateSelectedPointRadius(radius) {
+    selectedPointRadius.value = radius;
+}
+
+function updateSelectedRayLength(length) {
+    selectedRayLength.value = length;
+    if (selectedPaintIndex.value != null) {
+        pointRays.value = pointRays.value.map((ray, index) =>
+            index === selectedPaintIndex.value ? { ...ray, length } : ray
+        );
     }
 }
 
-const currentPeriod = computed(() => {
-    if (selectedPoint.value && selectedPoint.value.periods) {
-        return selectedPoint.value.periods[currentPeriodIndex.value];
-    } else {
-        return null;
-    }
-});
+function clearPointSelection() {
+    selectedPointUv.value = null;
+    selectedPaintIndex.value = null;
+}
 
-function onPeriodSelected(period) {
-    currentYear.value = Math.floor(
-        (period.startYear + period.endYear) / 2
+function addPointPaint() {
+    if (!selectedPointUv.value) return;
+    const nextRays = [
+        ...pointRays.value,
+        {
+            u: selectedPointUv.value.u,
+            v: selectedPointUv.value.v,
+            color: selectedPointColor.value,
+            length: selectedRayLength.value,
+            position: selectedPointUv.value.position || null,
+        },
+    ];
+    pointRays.value = nextRays;
+    selectedPaintIndex.value = nextRays.length - 1;
+}
+
+function savePointPaints() {
+    const payload = {
+        meta: {
+            version: 1,
+            title: 'Literature point rays',
+        },
+        rays: pointRays.value,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+        type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'literature_point_rays.json';
+    link.click();
+    URL.revokeObjectURL(url);
+}
+
+function updateSelectedNodeColor(color) {
+    if (!selectedNode.value) return;
+    const targetId = selectedNode.value.id;
+    globeNodes.value = globeNodes.value.map((node) =>
+        node.id === targetId ? { ...node, color } : node
     );
+    selectedNode.value = { ...selectedNode.value, color };
 }
 
-watch(currentYear, () => {
-    if (selectedPoint.value && selectedPoint.value.periods) {
-        const index = selectedPoint.value.periods.findIndex((period) => {
-            return (
-                currentYear.value >= period.startYear &&
-                currentYear.value <= period.endYear
-            );
-        });
-        if (index !== -1 && index !== currentPeriodIndex.value) {
-            currentPeriodIndex.value = index;
-        }
-    }
-});
+function saveNodesJson() {
+    const payload = {
+        meta: nodesMeta.value,
+        nodes: globeNodes.value,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+        type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'literature_nodes.json';
+    link.click();
+    URL.revokeObjectURL(url);
+}
 
 watch(debouncedCurrentYear, () => {
     gsap.fromTo(
@@ -318,27 +286,6 @@ watch(debouncedCurrentYear, () => {
         { opacity: 0, y: -10 },
         { opacity: 1, y: 0, duration: 0.3 }
     );
-});
-
-function selectBoundary(feature) {
-    const point = mapPoints.value.find(
-        (p) => p.periods.some(period => period.id === feature.properties.id)
-    );
-    if (point) {
-        selectPoint(point);
-        // Устанавливаем текущий период в соответствии с выбранной границей
-        const periodIndex = point.periods.findIndex(period => period.id === feature.properties.id);
-        if (periodIndex !== -1) {
-            currentPeriodIndex.value = periodIndex;
-        }
-    }
-}
-
-const currentPeriodId = computed(() => {
-    if (selectedPoint.value && selectedPoint.value.periods) {
-        return selectedPoint.value.periods[currentPeriodIndex.value].id;
-    }
-    return null;
 });
 
 const mapWidget = ref(null);
@@ -352,64 +299,33 @@ function toggleFullScreen() {
 }
 
 function enterFullScreen() {
-    const element = mapWidget.value;
+    const element = mapWidget.value || document.documentElement;
     if (element.requestFullscreen) {
-        element.requestFullscreen();
-    } else if (element.webkitRequestFullscreen) { /* Safari */
+        element.requestFullscreen().catch((error) => {
+            console.error('Fullscreen request failed:', error);
+        });
+    } else if (element.webkitRequestFullscreen) {
         element.webkitRequestFullscreen();
-    } else if (element.msRequestFullscreen) { /* IE11 */
+    } else if (element.msRequestFullscreen) {
         element.msRequestFullscreen();
+    } else {
+        console.warn('Fullscreen API is not available');
     }
 }
 
 function exitFullScreen() {
     if (document.exitFullscreen) {
         document.exitFullscreen();
-    } else if (document.webkitExitFullscreen) { /* Safari */
+    } else if (document.webkitExitFullscreen) {
         document.webkitExitFullscreen();
-    } else if (document.msExitFullscreen) { /* IE11 */
+    } else if (document.msExitFullscreen) {
         document.msExitFullscreen();
     }
 }
 
 function onFullScreenChange() {
     isFullScreen.value = !!document.fullscreenElement;
-    if (isFullScreen.value) {
-        centerMapInFullscreen();
-    } else {
-        resetMapPosition();
-    }
 }
-
-function centerMapInFullscreen() {
-    nextTick(() => {
-        const containerWidth = mapContainer.value.clientWidth;
-        const containerHeight = mapContainer.value.clientHeight;
-        const contentWidth = mapContentWidth.value * zoomScale.value;
-        const contentHeight = mapContainer.value.clientHeight * zoomScale.value;
-
-        const initialMapPositionX = (containerWidth - contentWidth) / 2;
-        const initialMapPositionY = (containerHeight - contentHeight) / 2;
-
-        mapPosition.value.x = initialMapPositionX;
-        mapPosition.value.y = initialMapPositionY;
-    });
-}
-
-function resetMapPosition() {
-    mapPosition.value.x = 0;
-    mapPosition.value.y = 0;
-}
-
-const mapContentWidth = computed(() => {
-    if (isFullScreen.value) {
-        // Ширина карты в полноэкранном режиме
-        const vh = window.innerHeight;
-        return (vh * 16) / 9; // Соотношение сторон 16:9
-    } else {
-        return mapContainer.value.clientWidth;
-    }
-});
 
 onMounted(() => {
     document.addEventListener('fullscreenchange', onFullScreenChange);
@@ -447,7 +363,6 @@ onBeforeUnmount(() => {
 .map-widget__container {
     overflow: hidden;
     position: relative;
-    cursor: grab;
     width: 100%;
     aspect-ratio: 16 / 9;
     height: 0;
@@ -459,51 +374,6 @@ onBeforeUnmount(() => {
     width: 100%;
     height: 100%;
     padding-bottom: 0;
-}
-
-.map-widget__container:active {
-    cursor: grabbing;
-}
-
-.map-widget__content {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    transform-origin: top left;
-}
-
-.map-widget--fullscreen .map-widget__content {
-    width: calc(100vh * 16 / 9);
-    height: 100%;
-    position: absolute;
-    left: 0%;
-    transform: none;
-    transform-origin: top left;
-}
-
-.map-widget__image {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    user-select: none;
-    pointer-events: none;
-}
-
-.map-point {
-    position: absolute;
-    z-index: 3;
-}
-
-.map-widget__controls {
-    margin-top: 10px;
-}
-
-.map-widget--fullscreen .map-widget__controls {
-    order: 1;
 }
 
 .map-widget--fullscreen .map-widget__current-year {
@@ -525,17 +395,6 @@ onBeforeUnmount(() => {
     color: #ccc;
 }
 
-.modal-period-title {
-    font-size: 20px;
-    margin-top: 10px;
-    margin-bottom: 5px;
-}
-
-.modal-period-description {
-    font-size: 16px;
-    margin-bottom: 5px;
-}
-
 .modal-period-year {
     font-size: 14px;
     color: #aaa;
@@ -546,6 +405,7 @@ onBeforeUnmount(() => {
     margin-bottom: 10px;
 }
 
+
 @media screen and (max-width: 1270px) {
     .modal-title {
         font-size: 18px;
@@ -553,15 +413,6 @@ onBeforeUnmount(() => {
 
     .modal-founded {
         font-size: 14px;
-    }
-
-    .modal-period-title {
-        font-size: 16px;
-    }
-
-    .modal-period-description {
-        font-size: 14px;
-        margin-bottom: 5px;
     }
 
     .modal-period-year {

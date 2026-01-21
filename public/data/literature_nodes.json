@@ -1,0 +1,216 @@
+{
+  "meta": {
+    "version": 2,
+    "title": "Literature nodes"
+  },
+  "nodes": [
+    {
+      "id": "place-uruk",
+      "type": "place",
+      "name": "Uruk",
+      "lat": 31.321,
+      "lon": 45.638,
+      "description": "Ancient Mesopotamian city associated with early cuneiform texts."
+    },
+    {
+      "id": "place-nippur",
+      "type": "place",
+      "name": "Nippur",
+      "lat": 32.123,
+      "lon": 45.234,
+      "description": "Religious center in Sumer, linked to early tablets."
+    },
+    {
+      "id": "place-memphis",
+      "type": "place",
+      "name": "Memphis",
+      "lat": 29.871,
+      "lon": 31.207,
+      "description": "Ancient capital of Egypt."
+    },
+    {
+      "id": "place-athens",
+      "type": "place",
+      "name": "Athens",
+      "lat": 37.9838,
+      "lon": 23.7275,
+      "description": "Classical Greek cultural center."
+    },
+    {
+      "id": "place-rome",
+      "type": "place",
+      "name": "Rome",
+      "lat": 41.9028,
+      "lon": 12.4964,
+      "description": "Capital of the Roman Empire."
+    },
+    {
+      "id": "place-alexandria",
+      "type": "place",
+      "name": "Alexandria",
+      "lat": 31.2001,
+      "lon": 29.9187,
+      "description": "Hellenistic center of learning and manuscripts."
+    },
+    {
+      "id": "place-chang-an",
+      "type": "place",
+      "name": "Chang'an",
+      "lat": 34.3416,
+      "lon": 108.9398,
+      "description": "Imperial capital of ancient China."
+    },
+    {
+      "id": "place-florence",
+      "type": "place",
+      "name": "Florence",
+      "lat": 43.7696,
+      "lon": 11.2558,
+      "description": "Renaissance cultural center."
+    },
+    {
+      "id": "place-paris",
+      "type": "place",
+      "name": "Paris",
+      "lat": 48.8566,
+      "lon": 2.3522,
+      "description": "European literary hub in the modern era."
+    },
+    {
+      "id": "place-london",
+      "type": "place",
+      "name": "London",
+      "lat": 51.5074,
+      "lon": -0.1278,
+      "description": "Major English literary center."
+    },
+    {
+      "id": "place-mantua",
+      "type": "place",
+      "name": "Mantua",
+      "lat": 45.1564,
+      "lon": 10.7914,
+      "description": "Birthplace of Virgil."
+    },
+    {
+      "id": "person-unknown",
+      "type": "person",
+      "name": "Unknown Author",
+      "description": "Traditionally attributed or anonymous authorship."
+    },
+    {
+      "id": "person-sinuhe",
+      "type": "person",
+      "name": "Anonymous Scribe",
+      "birthYear": -1950,
+      "bornIn": "place-memphis",
+      "description": "Attributed scribe of Middle Kingdom Egypt."
+    },
+    {
+      "id": "person-homer",
+      "type": "person",
+      "name": "Homer",
+      "birthYear": -800,
+      "description": "Legendary Greek poet associated with the Iliad."
+    },
+    {
+      "id": "person-virgil",
+      "type": "person",
+      "name": "Virgil",
+      "birthYear": -70,
+      "deathYear": -19,
+      "bornIn": "place-mantua",
+      "description": "Roman poet, author of the Aeneid."
+    },
+    {
+      "id": "person-dante",
+      "type": "person",
+      "name": "Dante Alighieri",
+      "birthYear": 1265,
+      "deathYear": 1321,
+      "bornIn": "place-florence",
+      "description": "Italian poet, author of the Divine Comedy."
+    },
+    {
+      "id": "person-shakespeare",
+      "type": "person",
+      "name": "William Shakespeare",
+      "birthYear": 1564,
+      "deathYear": 1616,
+      "bornIn": "place-london",
+      "description": "English playwright and poet."
+    },
+    {
+      "id": "person-hugo",
+      "type": "person",
+      "name": "Victor Hugo",
+      "birthYear": 1802,
+      "deathYear": 1885,
+      "bornIn": "place-paris",
+      "description": "French novelist and poet."
+    },
+    {
+      "id": "work-gilgamesh",
+      "type": "work",
+      "name": "Epic of Gilgamesh",
+      "year": -2100,
+      "writtenIn": "place-uruk",
+      "author": "person-unknown",
+      "description": "One of the earliest surviving epic poems."
+    },
+    {
+      "id": "work-tale-of-sinuhe",
+      "type": "work",
+      "name": "Tale of Sinuhe",
+      "year": -1900,
+      "writtenIn": "place-memphis",
+      "author": "person-sinuhe",
+      "description": "Classic narrative of ancient Egyptian literature."
+    },
+    {
+      "id": "work-iliad",
+      "type": "work",
+      "name": "Iliad",
+      "year": -750,
+      "writtenIn": "place-athens",
+      "author": "person-homer",
+      "description": "Greek epic poem centered on the Trojan War."
+    },
+    {
+      "id": "work-aeneid",
+      "type": "work",
+      "name": "Aeneid",
+      "year": -19,
+      "writtenIn": "place-rome",
+      "author": "person-virgil",
+      "description": "Latin epic poem linking Rome to Trojan origins."
+    },
+    {
+      "id": "work-divine-comedy",
+      "type": "work",
+      "name": "Divine Comedy",
+      "year": 1320,
+      "writtenIn": "place-florence",
+      "author": "person-dante",
+      "description": "Allegorical journey through Inferno, Purgatorio, and Paradiso."
+    },
+    {
+      "id": "work-hamlet",
+      "type": "work",
+      "name": "Hamlet",
+      "year": 1600,
+      "writtenIn": "place-london",
+      "author": "person-shakespeare",
+      "description": "Tragedy exploring duty, revenge, and mortality."
+    },
+    {
+      "id": "work-les-miserables",
+      "type": "work",
+      "name": "Les Miserables",
+      "year": 1862,
+      "writtenIn": "place-paris",
+      "author": "person-hugo",
+      "description": "Novel of social justice in 19th-century France."
+    }
+  ]
+}

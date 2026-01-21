@@ -1,0 +1,185 @@
+{
+  "meta": {
+    "version": 2,
+    "title": "Literature links"
+  },
+  "links": [
+    {
+      "id": "link-gilgamesh-written",
+      "type": "wrote_in",
+      "from": "work-gilgamesh",
+      "to": "place-uruk",
+      "startYear": -2100,
+      "endYear": -2000,
+      "label": "Epic of Gilgamesh"
+    },
+    {
+      "id": "link-gilgamesh-author",
+      "type": "authored_by",
+      "from": "work-gilgamesh",
+      "to": "person-unknown",
+      "startYear": -2100,
+      "endYear": -2000
+    },
+    {
+      "id": "link-sinuhe-written",
+      "type": "wrote_in",
+      "from": "work-tale-of-sinuhe",
+      "to": "place-memphis",
+      "startYear": -1900,
+      "endYear": -1800,
+      "label": "Tale of Sinuhe"
+    },
+    {
+      "id": "link-sinuhe-author",
+      "type": "authored_by",
+      "from": "work-tale-of-sinuhe",
+      "to": "person-sinuhe",
+      "startYear": -1900,
+      "endYear": -1800
+    },
+    {
+      "id": "link-homer-born",
+      "type": "born_in",
+      "from": "person-homer",
+      "to": "place-athens",
+      "startYear": -800,
+      "endYear": -800
+    },
+    {
+      "id": "link-iliad-written",
+      "type": "wrote_in",
+      "from": "work-iliad",
+      "to": "place-athens",
+      "startYear": -760,
+      "endYear": -720,
+      "label": "Iliad"
+    },
+    {
+      "id": "link-iliad-author",
+      "type": "authored_by",
+      "from": "work-iliad",
+      "to": "person-homer",
+      "startYear": -760,
+      "endYear": -720
+    },
+    {
+      "id": "link-virgil-born",
+      "type": "born_in",
+      "from": "person-virgil",
+      "to": "place-mantua",
+      "startYear": -70,
+      "endYear": -70
+    },
+    {
+      "id": "link-aeneid-written",
+      "type": "wrote_in",
+      "from": "work-aeneid",
+      "to": "place-rome",
+      "startYear": -29,
+      "endYear": -19,
+      "label": "Aeneid"
+    },
+    {
+      "id": "link-aeneid-author",
+      "type": "authored_by",
+      "from": "work-aeneid",
+      "to": "person-virgil",
+      "startYear": -29,
+      "endYear": -19
+    },
+    {
+      "id": "link-dante-born",
+      "type": "born_in",
+      "from": "person-dante",
+      "to": "place-florence",
+      "startYear": 1265,
+      "endYear": 1265
+    },
+    {
+      "id": "link-divine-comedy-written",
+      "type": "wrote_in",
+      "from": "work-divine-comedy",
+      "to": "place-florence",
+      "startYear": 1308,
+      "endYear": 1320,
+      "label": "Divine Comedy"
+    },
+    {
+      "id": "link-divine-comedy-author",
+      "type": "authored_by",
+      "from": "work-divine-comedy",
+      "to": "person-dante",
+      "startYear": 1308,
+      "endYear": 1320
+    },
+    {
+      "id": "link-shakespeare-born",
+      "type": "born_in",
+      "from": "person-shakespeare",
+      "to": "place-london",
+      "startYear": 1564,
+      "endYear": 1564
+    },
+    {
+      "id": "link-hamlet-written",
+      "type": "wrote_in",
+      "from": "work-hamlet",
+      "to": "place-london",
+      "startYear": 1599,
+      "endYear": 1601,
+      "label": "Hamlet"
+    },
+    {
+      "id": "link-hamlet-author",
+      "type": "authored_by",
+      "from": "work-hamlet",
+      "to": "person-shakespeare",
+      "startYear": 1599,
+      "endYear": 1601
+    },
+    {
+      "id": "link-hugo-born",
+      "type": "born_in",
+      "from": "person-hugo",
+      "to": "place-paris",
+      "startYear": 1802,
+      "endYear": 1802
+    },
+    {
+      "id": "link-les-miserables-written",
+      "type": "wrote_in",
+      "from": "work-les-miserables",
+      "to": "place-paris",
+      "startYear": 1862,
+      "endYear": 1862,
+      "label": "Les Miserables"
+    },
+    {
+      "id": "link-les-miserables-author",
+      "type": "authored_by",
+      "from": "work-les-miserables",
+      "to": "person-hugo",
+      "startYear": 1862,
+      "endYear": 1862
+    },
+    {
+      "id": "link-aeneid-influenced-by-iliad",
+      "type": "influenced_by",
+      "from": "work-aeneid",
+      "to": "work-iliad",
+      "startYear": -29,
+      "endYear": -19,
+      "label": "Epic influence"
+    },
+    {
+      "id": "link-divine-comedy-influenced-by-aeneid",
+      "type": "influenced_by",
+      "from": "work-divine-comedy",
+      "to": "work-aeneid",
+      "startYear": 1308,
+      "endYear": 1320,
+      "label": "Classical influence"
+    }
+  ]
+}

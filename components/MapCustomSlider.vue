@@ -1,5 +1,3 @@
-<!-- components/MapCustomSlider.vue -->
-
 <template>
     <div class="map-custom-slider-container">
         <input type="range" class="map-custom-slider" :min="min" :max="max" :step="step" :value="modelValue"

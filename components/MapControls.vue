@@ -1,9 +1,5 @@
-<!-- components/MapControls.vue -->
-
 <template>
     <div class="map-controls">
-        <button class="zoom-button" @click="$emit('zoomIn')">+</button>
-        <button class="zoom-button" @click="$emit('zoomOut')">−</button>
         <button class="fullscreen-button" @click="$emit('toggleFullScreen')">
             <span v-if="isFullScreen">⤢</span>
             <span v-else>⤡</span>
@@ -37,7 +33,7 @@ const props = defineProps({
     },
 });
 
-const emits = defineEmits(['update:currentYear', 'zoomIn', 'zoomOut', 'toggleFullScreen']);
+const emits = defineEmits(['update:currentYear', 'toggleFullScreen']);
 
 const currentYearProxy = computed({
     get() {
@@ -59,7 +55,6 @@ const currentYearProxy = computed({
     margin-top: 10px;
 }
 
-.zoom-button,
 .fullscreen-button {
     padding: 5px 10px;
     font-size: 18px;
@@ -71,10 +66,10 @@ const currentYearProxy = computed({
     transition: background-color 0.3s;
 }
 
-.zoom-button:hover,
 .fullscreen-button:hover {
     background-color: #e60000;
 }
+
 
 .map-slider {
     flex: 1;

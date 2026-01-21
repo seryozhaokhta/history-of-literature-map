@@ -1,5 +1,3 @@
-<!-- components/ModalWindow.vue -->
-
 <template>
     <div class="modal-content" ref="modalContent">
         <header class="modal-header">
@@ -15,7 +13,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount, defineExpose } from 'vue';
+import { ref, onMounted, onBeforeUnmount } from 'vue';
 import gsap from 'gsap';
 
 const emits = defineEmits(['close']);
@@ -57,10 +55,6 @@ onBeforeUnmount(() => {
     window.removeEventListener('keydown', handleKeydown);
 });
 
-defineExpose({
-    open,
-    close,
-});
 </script>
 
 <style scoped>
